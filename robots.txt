@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://pagina-19.vercel.app/sitemap.xml
+Sitemap: https://pagina-19-daireaux.vercel.app/sitemap.xml
