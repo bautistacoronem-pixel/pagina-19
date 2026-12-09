@@ -2,6 +2,7 @@
 // para las vistas previas (WhatsApp, Facebook, Telegram, X) y para Google. También genera el sitemap.
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plain = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+const mdText = (s) => String(s || '').replace(/\[\[youtube:.*?\]\]/gi, '').replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, '$1').replace(/^#{1,3} /gm, '').replace(/^(> ?|- )/gm, '').replace(/\*\*?([^*]+)\*\*?/g, '$1');
 
 module.exports = async (req, res) => {
   const host = req.headers['x-forwarded-host'] || req.headers.host;
@@ -9,7 +10,7 @@ module.exports = async (req, res) => {
   const base = `${proto}://${host}`;
   try {
     const raw = await fetch(`${base}/data/noticias.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-    const list = (Array.isArray(raw) ? raw : raw.articles || []).filter((a) => a && a.id);
+    const list = (Array.isArray(raw) ? raw : raw.articles || []).filter((a) => a && a.id && !(new Date(a.date) > Date.now())); // las notas programadas no se muestran hasta su hora
 
     if (req.query.sitemap) {
       const urls = list.map((a) => {
@@ -29,7 +30,7 @@ module.exports = async (req, res) => {
 
     const url = `${base}/nota/${encodeURIComponent(a.id)}`;
     const title = `${plain(a.title)} · Página 19`;
-    const desc = plain(a.summary || a.body).slice(0, 200);
+    const desc = plain(a.summary || mdText(a.body)).slice(0, 200);
     const p = String(a.image || '');
     const img = /^https?:\/\//.test(p) ? p : p && !p.startsWith('data:') ? `${base}/${p.replace(/^\//, '')}` : `${base}/og.png`;
     const d = new Date(a.date);
