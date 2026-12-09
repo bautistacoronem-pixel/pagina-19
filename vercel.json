@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/nota/:id", "destination": "/api/nota?id=:id" },
+    { "source": "/sitemap.xml", "destination": "/api/nota?sitemap=1" }
+  ]
+}
