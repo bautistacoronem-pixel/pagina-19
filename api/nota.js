@@ -22,6 +22,20 @@ module.exports = async (req, res) => {
       return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${base}/</loc></url>${urls.join('')}</urlset>`);
     }
 
+    if (req.query.rss) {
+      const abs = (p) => { p = String(p || ''); return /^https?:\/\//.test(p) ? p : p && !p.startsWith('data:') ? `${base}/${p.replace(/^\//, '')}` : ''; };
+      const items = [...list].sort((x, y) => new Date(y.date) - new Date(x.date)).slice(0, 30).map((a) => {
+        const d = new Date(a.date), link = `${base}/nota/${encodeURIComponent(a.id)}`, img = abs(a.image);
+        return `<item><title>${esc(plain(a.title))}</title><link>${link}</link><guid isPermaLink="true">${link}</guid>${isNaN(d) ? '' : `<pubDate>${d.toUTCString()}</pubDate>`}` +
+          `<category>${esc(a.category || 'General')}</category>${a.author ? `<dc:creator>${esc(a.author)}</dc:creator>` : ''}` +
+          `<description>${esc(plain(a.summary || mdText(a.body)).slice(0, 400))}</description>${img ? `<media:content url="${esc(img)}" medium="image"/>` : ''}</item>`;
+      });
+      const last = list.map((a) => new Date(a.date)).filter((d) => !isNaN(d)).sort((x, y) => y - x)[0];
+      res.setHeader('Content-Type', 'application/rss+xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+      return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>Página 19</title><link>${base}/</link><description>Página 19: las últimas noticias, notas y novedades, actualizadas todos los días.</description><language>es-AR</language>${last ? `<lastBuildDate>${last.toUTCString()}</lastBuildDate>` : ''}<atom:link href="${base}/rss.xml" rel="self" type="application/rss+xml"/><image><url>${base}/icon-192.png</url><title>Página 19</title><link>${base}/</link></image>${items.join('')}</channel></rss>`);
+    }
+
     let html = await fetch(`${base}/index.html`).then((r) => r.text());
     html = html.replace('<head>', '<head><base href="/">'); // para que data/ e img/ se encuentren desde /nota/...
     const a = list.find((x) => String(x.id) === String(req.query.id));
